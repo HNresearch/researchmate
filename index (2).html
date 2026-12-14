@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResearchMate</title>
+<style>
+  :root { --ink:#f3f7f4; --muted:#a9bdb3; --green:#2fbf71; --red:#e5484d; --card:rgba(255,255,255,.06); }
+  * { box-sizing:border-box; }
+  html { background:#07130e; }
+  html,body { margin:0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color:var(--ink); line-height:1.5; min-height:100vh;
+    background:
+      radial-gradient(900px 600px at 10% -10%, rgba(47,191,113,.22), transparent 60%),
+      radial-gradient(800px 600px at 100% 0%, rgba(229,72,77,.16), transparent 60%),
+      linear-gradient(180deg,#07130e,#0a1a14 50%,#06100c);
+  }
+  main { max-width:860px; margin:0 auto; padding:28px 18px 80px; }
+  h1 { font-size:clamp(28px,5vw,42px); margin:6px 0 4px; letter-spacing:-.02em; }
+  .lead { color:var(--muted); max-width:60ch; margin:0 0 22px; }
+  section { background:var(--card); border:1px solid rgba(255,255,255,.09); border-radius:20px; padding:20px 18px 22px; margin:0 0 18px; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  h2 .req { color:var(--red); }
+  .hint { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  label.f { display:block; font-size:14px; color:var(--muted); }
+  input[type=text],input[type=email],input[type=tel] {
+    width:100%; margin-top:5px; padding:12px 14px; font-size:16px; color:var(--ink);
+    background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.16); border-radius:12px; outline:none;
+  }
+  input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(47,191,113,.25); }
+  .invalid { border-color:var(--red) !important; }
+
+  /* ---- 3D bubble field ---- */
+  .field { position:relative; perspective:900px; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 8px; padding:10px 0; }
+  .b { transform-style:preserve-3d; transition:transform .25s ease-out;
+       transform: translate3d(calc(var(--mx,0) * var(--d) * 14px), calc(var(--my,0) * var(--d) * 10px), calc(var(--d) * 36px)); }
+  .b button {
+    --s:104px; width:var(--s); height:var(--s); border-radius:50%; border:0; cursor:pointer; color:var(--ink);
+    font:600 13px/1.2 system-ui,sans-serif; padding:10px; position:relative; overflow:hidden;
+    background:
+      radial-gradient(circle at 30% 24%, rgba(255,255,255,.7) 0, rgba(255,255,255,.14) 22%, transparent 40%),
+      radial-gradient(circle at 68% 82%, rgba(255,255,255,.18), transparent 38%),
+      radial-gradient(circle at 50% 50%, hsla(var(--h),60%,40%,.55), hsla(var(--h),65%,24%,.9) 80%);
+    box-shadow: inset 0 0 18px rgba(255,255,255,.22), inset 0 -10px 22px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.22);
+    animation: bob var(--t) ease-in-out var(--dl) infinite;
+    transition: transform .2s, box-shadow .2s, filter .2s;
+    text-shadow:0 1px 2px rgba(0,0,0,.6);
+  }
+  .b.m button { --s:122px; } .b.l button { --s:138px; font-size:13.5px; }
+  .b button:hover { transform:scale(1.07); }
+  .b button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  .b button[aria-pressed=true] {
+    transform:scale(1.12);
+    background:
+      radial-gradient(circle at 30% 24%, rgba(255,255,255,.85) 0, rgba(255,255,255,.2) 22%, transparent 40%),
+      radial-gradient(circle at 50% 50%, hsla(var(--h),85%,60%,.75), hsla(var(--h),85%,40%,.95) 80%);
+    box-shadow: inset 0 0 20px rgba(255,255,255,.4), 0 0 0 2px #fff, 0 0 34px hsla(var(--h),90%,60%,.85), 0 12px 28px rgba(0,0,0,.5);
+  }
+  .b button[aria-pressed=true]::after { content:"\2713"; position:absolute; top:9px; right:50%; transform:translateX(50%); font-size:12px; }
+  .b button[aria-pressed=true] span { display:block; margin-top:10px; }
+  @keyframes bob {
+    0%,100% { transform:translate3d(0,0,0) rotateX(0) rotateY(0); }
+    33% { transform:translate3d(6px,-12px,0) rotateX(8deg) rotateY(-10deg); }
+    66% { transform:translate3d(-7px,-5px,0) rotateX(-6deg) rotateY(9deg); }
+  }
+  .b button[aria-pressed=true] { animation-name:bobSel; }
+  @keyframes bobSel {
+    0%,100% { transform:scale(1.12) translate3d(0,0,0); }
+    50% { transform:scale(1.12) translate3d(0,-8px,0) rotateY(12deg); }
+  }
+
+  /* topic chips */
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chip { background:rgba(47,191,113,.2); border:1px solid rgba(47,191,113,.55); border-radius:999px; padding:5px 6px 5px 12px; font-size:14px; display:flex; gap:6px; align-items:center; }
+  .chip button { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:50%; width:22px; height:22px; cursor:pointer; line-height:1; }
+
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:14.5px; margin:8px 0; }
+  .check input { margin-top:4px; width:18px; height:18px; accent-color:var(--green); flex:none; }
+  .go { width:100%; padding:16px; font-size:17px; font-weight:700; color:#06100c; border:0; border-radius:14px; cursor:pointer;
+        background:linear-gradient(90deg,var(--green),#7be3a6); box-shadow:0 10px 28px rgba(47,191,113,.35); }
+  .go:disabled { opacity:.6; cursor:wait; }
+  .err { color:#ff9ea1; font-size:14px; min-height:20px; margin:8px 0 0; }
+  .done { text-align:center; padding:50px 10px; }
+  .done .orb { width:120px; height:120px; margin:0 auto 18px; border-radius:50%;
+     background:radial-gradient(circle at 30% 24%, #fff8 0, #fff2 22%, transparent 40%), radial-gradient(circle,#2fbf71aa,#0b6b3a);
+     box-shadow:0 0 50px #2fbf71aa, inset 0 0 20px #fff5; animation:bob 5s ease-in-out infinite; }
+  .hp { position:absolute; left:-9999px; }
+  @media (prefers-reduced-motion: reduce) { .b button, .b { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>ResearchMate</h1>
+  <p class="lead">Palestinian PhD students in Hungary: tell us about your research and interests, and we will connect you with a research mate who is a lot like you.</p>
+
+  <form id="f" novalidate>
+    <section>
+      <h2>About you</h2>
+      <div class="grid">
+        <label class="f">Full name <span class="req">*</span><input type="text" id="name" maxlength="100" autocomplete="name"></label>
+        <label class="f">Email <span class="req">*</span><input type="email" id="email" maxlength="120" autocomplete="email"></label>
+        <label class="f">Phone / WhatsApp (optional)<input type="tel" id="phone" maxlength="30" autocomplete="tel"></label>
+        <label class="f">University and city <span class="req">*</span><input type="text" id="uni" maxlength="150"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>PhD year <span class="req">*</span></h2>
+      <p class="hint">Tap one bubble.</p>
+      <div class="field" id="year" data-single="1"></div>
+    </section>
+
+    <section>
+      <h2>Research area <span class="req">*</span></h2>
+      <p class="hint">Tap the bubble closest to your field.</p>
+      <div class="field" id="area" data-single="1"></div>
+    </section>
+
+    <section>
+      <h2>Research topics <span class="req">*</span></h2>
+      <p class="hint">Type 3 to 5 keywords in English. Press Enter or comma after each one. Example: solar energy, water treatment.</p>
+      <input type="text" id="topicInput" maxlength="40" placeholder="Add a keyword...">
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section>
+      <h2>Hobbies and interests</h2>
+      <p class="hint">Tap as many as you like.</p>
+      <div class="field" id="hobbies"></div>
+    </section>
+
+    <section>
+      <h2>Contact and consent</h2>
+      <label class="check"><input type="checkbox" id="sharePhone"><span>You may share my phone number with my matches (optional).</span></label>
+      <label class="check"><input type="checkbox" id="consent"><span>I agree that the organiser stores my answers and shares my name and email with my matches. <span class="req">*</span></span></label>
+      <p class="hint" id="contact"></p>
+      <div class="hp"><label>Leave empty <input type="text" id="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="go" id="go" type="submit">Find my research mate</button>
+      <p class="err" id="err" role="alert"></p>
+    </section>
+  </form>
+</main>
+
+<script>
+// Paste the config printed by the Apps Script function makeForm() between the braces below.
+const CONFIG = {"action":"https://docs.google.com/forms/d/e/1FAIpQLSf87b8-LTyiivRGyk7N-p8W6My1Pv96rtcQl6s9p70eu8eRUw/formResponse","entries":{"consent":"244754898","name":"861498018","email":"2062156566","phone":"2127795872","sharePhone":"1308005046","uni":"2042947086","year":"1165743339","area":"2104817646","topics":"1129371704","hobbies":"45648356"}};
+const CONTACT = '';   // e.g. 'Your Name, you@email.com'. Shown under the consent box.
+const OPTS = {
+  years: ['1', '2', '3', '4', '5 or more'],
+  areas: ['Engineering', 'Computer science and IT', 'Medicine and health', 'Natural sciences',
+    'Agriculture and environment', 'Economics and business', 'Law and political science',
+    'Social sciences', 'Education and psychology', 'Humanities and languages', 'Arts and architecture', 'Other'],
+  hobbies: ['Reading', 'Writing', 'Sports', 'Travel', 'Cooking', 'Music', 'Art', 'Photography',
+    'Films', 'Volunteering', 'Technology', 'Nature and hiking']
+};
+const $ = id => document.getElementById(id);
+const state = { year:'', area:'', hobbies:new Set(), topics:[] };
+
+// --- build bubbles ---
+function build(id, items, key, hueStart) {
+  const box = $(id), single = box.dataset.single === '1';
+  items.forEach((label, i) => {
+    const w = document.createElement('div');
+    const size = label.length > 20 ? 'l' : label.length > 11 ? 'm' : '';
+    w.className = 'b ' + size;
+    w.style.setProperty('--d', (Math.random()*1.6 - .3).toFixed(2));
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed','false');
+    b.style.setProperty('--h', Math.round((hueStart + i*37) % 360));
+    b.style.setProperty('--t', (4 + Math.random()*3).toFixed(2) + 's');
+    b.style.setProperty('--dl', (-Math.random()*5).toFixed(2) + 's');
+    b.innerHTML = '<span></span>'; b.firstChild.textContent = label;
+    b.onclick = () => {
+      if (single) {
+        box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed','false'));
+        const on = state[key] !== label;
+        state[key] = on ? label : '';
+        b.setAttribute('aria-pressed', on);
+      } else {
+        const on = !state[key].has(label);
+        on ? state[key].add(label) : state[key].delete(label);
+        b.setAttribute('aria-pressed', on);
+      }
+    };
+    w.appendChild(b); box.appendChild(w);
+  });
+}
+build('year', OPTS.years, 'year', 140);
+build('area', OPTS.areas, 'area', 190);
+build('hobbies', OPTS.hobbies, 'hobbies', 20);
+
+// --- 3D parallax: bubbles drift toward the pointer / tilt ---
+function parallax(x, y) {
+  document.querySelectorAll('.field').forEach(f => {
+    const r = f.getBoundingClientRect();
+    f.style.setProperty('--mx', ((x - (r.left + r.width/2)) / innerWidth * 2).toFixed(3));
+    f.style.setProperty('--my', ((y - (r.top + r.height/2)) / innerHeight * 2).toFixed(3));
+  });
+}
+addEventListener('pointermove', e => parallax(e.clientX, e.clientY), { passive:true });
+addEventListener('deviceorientation', e => {
+  if (e.gamma == null) return;
+  parallax(innerWidth/2 + e.gamma * 8, innerHeight/2 + (e.beta - 45) * 6);
+}, { passive:true });
+// each .b reads --mx/--my from its .field
+document.querySelectorAll('.field').forEach(f => f.style.setProperty('--mx', 0));
+
+// --- topic chips ---
+function renderChips() {
+  const c = $('chips'); c.innerHTML = '';
+  state.topics.forEach((t, i) => {
+    const d = document.createElement('span'); d.className = 'chip';
+    const s = document.createElement('span'); s.textContent = t;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label','Remove ' + t);
+    x.onclick = () => { state.topics.splice(i,1); renderChips(); };
+    d.append(s, x); c.appendChild(d);
+  });
+}
+function addTopic() {
+  const v = $('topicInput').value.replace(/,/g,' ').trim().toLowerCase();
+  if (v && state.topics.length < 8 && !state.topics.includes(v)) { state.topics.push(v); renderChips(); }
+  $('topicInput').value = '';
+}
+$('topicInput').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTopic(); } });
+$('topicInput').addEventListener('blur', addTopic);
+
+if (CONTACT) $('contact').textContent = 'Questions or want your data deleted? Contact: ' + CONTACT;
+
+// --- submit ---
+$('f').addEventListener('submit', e => {
+  e.preventDefault(); addTopic();
+  document.querySelectorAll('.invalid').forEach(x => x.classList.remove('invalid'));
+  const miss = [];
+  const need = (id, ok) => { if (!ok) { $(id).classList.add('invalid'); miss.push(id); } };
+  need('name', $('name').value.trim());
+  need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()));
+  need('uni', $('uni').value.trim());
+  const msgs = [];
+  if (miss.length) msgs.push('Please fill in the highlighted fields.');
+  if (!state.year) msgs.push('Choose your PhD year.');
+  if (!state.area) msgs.push('Choose your research area.');
+  if (state.topics.length < 1) msgs.push('Add at least one research topic.');
+  if (!$('consent').checked) msgs.push('Please tick the consent box.');
+  if (msgs.length) { $('err').textContent = msgs.join(' '); return; }
+  $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'Sending...';
+  if (!CONFIG) { fail('This page is not connected to a form yet.'); return; }
+  if ($('website').value) { done(); return; }                 // honeypot: bots fill this
+  const fd = new URLSearchParams();
+  const put = (key, val) => { if (val) fd.append('entry.' + CONFIG.entries[key], val); };
+  put('consent', 'Yes, I agree');
+  put('name', $('name').value.trim());
+  put('email', $('email').value.trim());
+  put('phone', $('phone').value.trim());
+  put('sharePhone', $('sharePhone').checked ? 'Yes' : 'No');
+  put('uni', $('uni').value.trim());
+  put('year', state.year);
+  put('area', state.area);
+  put('topics', state.topics.join(', '));
+  [...state.hobbies].forEach(x => put('hobbies', x));
+  // Google does not let a page read the reply, so a sent request counts as sent.
+  fetch(CONFIG.action, { method:'POST', mode:'no-cors', body:fd }).then(done, () => fail('check your internet connection.'));
+});
+function done() {
+  $('app').innerHTML = '<div class="done"><div class="orb"></div><h1>Thank you!</h1><p class="lead" style="margin:0 auto">Your answers are in. The organiser will contact you when your research mate is found.</p></div>';
+}
+function fail(m) { $('err').textContent = 'Could not send: ' + (m || 'please try again.'); $('go').disabled = false; $('go').textContent = 'Find my research mate'; }
+</script>
+</body>
+</html>
