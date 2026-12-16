@@ -104,7 +104,9 @@
         <label class="f">Full name <span class="req">*</span><input type="text" id="name" maxlength="100" autocomplete="name"></label>
         <label class="f">Email <span class="req">*</span><input type="email" id="email" maxlength="120" autocomplete="email"></label>
         <label class="f">Phone / WhatsApp (optional)<input type="tel" id="phone" maxlength="30" autocomplete="tel"></label>
-        <label class="f">University and city <span class="req">*</span><input type="text" id="uni" maxlength="150"></label>
+        <label class="f">University <span class="req">*</span><input type="text" id="uni" maxlength="100"></label>
+        <label class="f">City <span class="req">*</span><input type="text" id="city" maxlength="60" autocomplete="address-level2"></label>
+        <label class="f">Country of origin <span class="req">*</span><input type="text" id="origin" maxlength="60" autocomplete="country-name"></label>
       </div>
     </section>
 
@@ -250,6 +252,8 @@ $('f').addEventListener('submit', e => {
   need('name', $('name').value.trim());
   need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()));
   need('uni', $('uni').value.trim());
+  need('city', $('city').value.trim());
+  need('origin', $('origin').value.trim());
   const msgs = [];
   const other = $('otherArea').value.trim();
   if (state.area === 'Other' && !other) { $('otherArea').classList.add('invalid'); msgs.push('Please write your research area.'); }
@@ -269,7 +273,11 @@ $('f').addEventListener('submit', e => {
   put('email', $('email').value.trim());
   put('phone', $('phone').value.trim());
   put('sharePhone', $('sharePhone').checked ? 'Yes' : 'No');
-  put('uni', $('uni').value.trim());
+  const E = CONFIG.entries, uni = $('uni').value.trim(), city = $('city').value.trim(), origin = $('origin').value.trim();
+  // Until the form has its own City and Country of origin questions, keep them inside the university answer.
+  put('uni', E.city && E.origin ? uni : uni + ', ' + city + ' (origin: ' + origin + ')');
+  if (E.city) put('city', city);
+  if (E.origin) put('origin', origin);
   put('year', state.year);
   put('area', state.area);
   put('topics', (state.area === 'Other' ? state.topics.concat(other.toLowerCase()) : state.topics).join(', '));
