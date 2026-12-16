@@ -112,7 +112,18 @@
       </div>
     </section>
 
-    <section>
+    <section id="statusSec" hidden>
+      <h2>Your status <span class="req">*</span></h2>
+      <p class="hint">Tap one bubble.</p>
+      <div class="field" id="status" data-single="1"></div>
+      <div id="gradWrap" hidden>
+        <label class="f">Year you graduated <span class="req">*</span>
+          <input type="text" id="gradYear" inputmode="numeric" maxlength="4" placeholder="e.g. 2022">
+        </label>
+      </div>
+    </section>
+
+    <section id="yearSec">
       <h2>PhD year <span class="req">*</span></h2>
       <p class="hint">Tap one bubble.</p>
       <div class="field" id="year" data-single="1"></div>
@@ -159,6 +170,7 @@
 const CONFIG = {"action":"https://docs.google.com/forms/d/e/1FAIpQLSf87b8-LTyiivRGyk7N-p8W6My1Pv96rtcQl6s9p70eu8eRUw/formResponse","entries":{"consent":"244754898","name":"861498018","email":"2062156566","phone":"2127795872","sharePhone":"1308005046","uni":"2042947086","year":"1165743339","area":"2104817646","topics":"1129371704","hobbies":"45648356"}};
 const CONTACT = '';   // e.g. 'Your Name, you@email.com'. Shown under the consent box.
 const OPTS = {
+  statuses: ['Current PhD student', 'Graduated (PhD holder)'],
   years: ['1', '2', '3', '4', '5 or more'],
   areas: ['Engineering', 'Computer science and IT', 'Medicine and health', 'Natural sciences',
     'Agriculture and environment', 'Economics and business', 'Law and political science',
@@ -167,7 +179,7 @@ const OPTS = {
     'Films', 'Volunteering', 'Technology', 'Nature and hiking']
 };
 const $ = id => document.getElementById(id);
-const state = { year:'', area:'', hobbies:new Set(), topics:[] };
+const state = { status:'Current PhD student', year:'', area:'', hobbies:new Set(), topics:[] };
 
 // --- build bubbles ---
 function build(id, items, key, hueStart) {
@@ -190,6 +202,7 @@ function build(id, items, key, hueStart) {
         state[key] = on ? label : '';
         b.setAttribute('aria-pressed', on);
         if (key === 'area') syncOther();
+        if (key === 'status') syncStatus();
       } else {
         const on = !state[key].has(label);
         on ? state[key].add(label) : state[key].delete(label);
@@ -199,11 +212,17 @@ function build(id, items, key, hueStart) {
     w.appendChild(b); box.appendChild(w);
   });
 }
+function isGrad() { return /^graduated/i.test(state.status); }
+function syncStatus() {
+  $('gradWrap').hidden = !isGrad();
+  $('yearSec').hidden = isGrad();
+}
 function syncOther() {
   const show = state.area === 'Other';
   $('otherWrap').hidden = !show;
   if (show) $('otherArea').focus({ preventScroll:true });
 }
+build('status', OPTS.statuses, 'status', 100);
 build('year', OPTS.years, 'year', 140);
 build('area', OPTS.areas, 'area', 190);
 build('hobbies', OPTS.hobbies, 'hobbies', 20);
@@ -240,6 +259,7 @@ function addTopic() {
 $('topicInput').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTopic(); } });
 $('topicInput').addEventListener('blur', addTopic);
 
+if (CONFIG && CONFIG.entries && CONFIG.entries.status) { $('statusSec').hidden = false; state.status = ''; }
 if (CONTACT) $('contact').textContent = 'Questions or want your data deleted? Contact: ' + CONTACT;
 
 // --- submit ---
@@ -257,7 +277,11 @@ $('f').addEventListener('submit', e => {
   const other = $('otherArea').value.trim();
   if (state.area === 'Other' && !other) { $('otherArea').classList.add('invalid'); msgs.push('Please write your research area.'); }
   if (miss.length) msgs.push('Please fill in the highlighted fields.');
-  if (!state.year) msgs.push('Choose your PhD year.');
+  if (!$('statusSec').hidden && !state.status) msgs.push('Choose your status.');
+  if (isGrad()) {
+    const gy = parseInt($('gradYear').value, 10);
+    if (!(gy >= 1970 && gy <= new Date().getFullYear() + 1)) { $('gradYear').classList.add('invalid'); msgs.push('Enter the year you graduated (4 digits).'); }
+  } else if (!state.year) msgs.push('Choose your PhD year.');
   if (!state.area) msgs.push('Choose your research area.');
   if (state.topics.length < 1) msgs.push('Add at least one research topic.');
   if (!$('consent').checked) msgs.push('Please tick the consent box.');
@@ -277,7 +301,10 @@ $('f').addEventListener('submit', e => {
   put('uni', E.city && E.origin ? uni : uni + ', ' + city + ' (origin: ' + origin + ')');
   if (E.city) put('city', city);
   if (E.origin) put('origin', origin);
-  put('year', state.year);
+  if (E.status) {
+    put('status', state.status);
+    if (isGrad()) put('gradYear', $('gradYear').value.trim()); else put('year', state.year);
+  } else put('year', state.year);
   put('area', state.area);
   put('topics', (state.area === 'Other' ? state.topics.concat(other.toLowerCase()) : state.topics).join(', '));
   [...state.hobbies].forEach(x => put('hobbies', x));
