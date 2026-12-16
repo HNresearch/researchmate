@@ -31,6 +31,7 @@
     background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.16); border-radius:12px; outline:none;
   }
   input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(47,191,113,.25); }
+  [hidden] { display:none !important; }
   .invalid { border-color:var(--red) !important; }
 
   /* ---- 3D bubble field ---- */
@@ -117,6 +118,11 @@
       <h2>Research area <span class="req">*</span></h2>
       <p class="hint">Tap the bubble closest to your field.</p>
       <div class="field" id="area" data-single="1"></div>
+      <div id="otherWrap" hidden>
+        <label class="f">You chose Other. Please write your research area <span class="req">*</span>
+          <input type="text" id="otherArea" maxlength="60" placeholder="e.g. Archaeology, Sports science">
+        </label>
+      </div>
     </section>
 
     <section>
@@ -179,6 +185,7 @@ function build(id, items, key, hueStart) {
         const on = state[key] !== label;
         state[key] = on ? label : '';
         b.setAttribute('aria-pressed', on);
+        if (key === 'area') syncOther();
       } else {
         const on = !state[key].has(label);
         on ? state[key].add(label) : state[key].delete(label);
@@ -187,6 +194,11 @@ function build(id, items, key, hueStart) {
     };
     w.appendChild(b); box.appendChild(w);
   });
+}
+function syncOther() {
+  const show = state.area === 'Other';
+  $('otherWrap').hidden = !show;
+  if (show) $('otherArea').focus({ preventScroll:true });
 }
 build('year', OPTS.years, 'year', 140);
 build('area', OPTS.areas, 'area', 190);
@@ -239,6 +251,8 @@ $('f').addEventListener('submit', e => {
   need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()));
   need('uni', $('uni').value.trim());
   const msgs = [];
+  const other = $('otherArea').value.trim();
+  if (state.area === 'Other' && !other) { $('otherArea').classList.add('invalid'); msgs.push('Please write your research area.'); }
   if (miss.length) msgs.push('Please fill in the highlighted fields.');
   if (!state.year) msgs.push('Choose your PhD year.');
   if (!state.area) msgs.push('Choose your research area.');
@@ -258,7 +272,7 @@ $('f').addEventListener('submit', e => {
   put('uni', $('uni').value.trim());
   put('year', state.year);
   put('area', state.area);
-  put('topics', state.topics.join(', '));
+  put('topics', (state.area === 'Other' ? state.topics.concat(other.toLowerCase()) : state.topics).join(', '));
   [...state.hobbies].forEach(x => put('hobbies', x));
   // Google does not let a page read the reply, so a sent request counts as sent.
   fetch(CONFIG.action, { method:'POST', mode:'no-cors', body:fd }).then(done, () => fail('check your internet connection.'));
